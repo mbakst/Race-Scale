@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RACE Stroke Scale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical, calm, fast to read in the back of a rig
+   IDEA: a laminated field card — tap a row, the score updates
+   PICTURE: the live score panel, large, with the LVO threshold meter
+   COLOUR and TYPE: white card, near-black ink, one stroke-alert red; Public Sans
+   LAYOUT: score panel sticky beside the items on wide screens, on top on phones */
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ee,#121212);--card:light-dark(#fff,#1c1c1c);--ink:light-dark(#141414,#f1f0ec);--mute:light-dark(#5c5a55,#a9a7a1);--line:light-dark(#dcd9d2,#333);--red:light-dark(#c4161c,#ff5a5f);--redbg:light-dark(#fbe7e7,#3a1414);--ok:light-dark(#1d5e3a,#7fd3a1);--okbg:light-dark(#e5f1ea,#13291c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(16px,3vw,40px) max(4vw,14px)}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0 0 4px;font-weight:800;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 20px;font-size:15px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.item{padding:14px 0;border-top:1px solid var(--line)}.item:first-child{border-top:0;padding-top:0}
+.item h2{font-size:17px;margin:0 0 2px;font-weight:700}
+.item p{margin:0 0 10px;color:var(--mute);font-size:14px}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:12px;align-items:center;width:100%;min-height:48px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-size:15px;text-align:left;cursor:pointer}
+.opt b{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--bg);font-size:15px}
+.opt[aria-pressed=true]{border-color:var(--ink);background:var(--bg)}
+.opt[aria-pressed=true] b{background:var(--ink);color:var(--card)}
+.opt:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.side{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.side .opt{justify-content:center;font-weight:600}
+.panel{position:sticky;top:16px}
+.score{display:flex;align-items:baseline;gap:8px}
+.score .n{font-size:clamp(72px,12vw,104px);font-weight:800;line-height:1}
+.score .of{font-size:22px;color:var(--mute)}
+.meter{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin:12px 0 6px}
+.meter i{height:12px;border-radius:3px;background:var(--line)}
+.meter i.on{background:var(--ink)}.meter i.on.hi{background:var(--red)}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.verdict{margin:14px 0 0;padding:12px 14px;border-radius:10px;font-weight:600;font-size:15px}
+.verdict.hi{background:var(--redbg);color:var(--red)}
+.verdict.lo{background:var(--okbg);color:var(--ok)}
+.verdict.na{background:var(--bg);color:var(--mute)}
+label{display:block;font-size:14px;font-weight:600;margin:16px 0 6px}
+input[type=time]{width:100%;min-height:44px;font:inherit;font-size:16px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.out{margin-top:14px;font-size:14px;background:var(--bg);border-radius:10px;padding:10px 12px;white-space:pre-wrap;min-height:44px}
+.btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn{flex:1;min-height:44px;border-radius:10px;font:inherit;font-weight:600;font-size:15px;cursor:pointer;border:1.5px solid var(--ink);background:var(--ink);color:var(--card)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+.hidden{display:none}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}.panel{position:static;order:-1}}
+@media(prefers-reduced-motion:no-preference){.meter i{transition:background .2s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>RACE stroke scale</h1>
+  <p class="sub">Rapid Arterial oCclusion Evaluation — prehospital screen for large vessel occlusion (LVO). Score 0–9.</p>
+  <div class="grid">
+    <div class="card" id="items">
+      <div class="item">
+        <h2>Which side is weak?</h2>
+        <p>Decides whether you test aphasia (right-sided weakness) or agnosia (left-sided weakness).</p>
+        <div class="side" id="side">
+          <button class="opt" data-side="R" aria-pressed="false">Right side</button>
+          <button class="opt" data-side="L" aria-pressed="false">Left side</button>
+        </div>
+      </div>
+      <div id="list"></div>
+    </div>
+    <aside class="card panel" aria-live="polite">
+      <div class="score"><span class="n" id="n">0</span><span class="of">/ 9</span></div>
+      <div class="meter" id="meter"></div>
+      <div class="ticks"><span>0</span><span>LVO threshold ≥ 5</span><span>9</span></div>
+      <div class="verdict na" id="verdict">Score each item</div>
+      <label for="lkw">Last known well (optional)</label>
+      <input type="time" id="lkw">
+      <div class="out" id="out"></div>
+      <div class="btns">
+        <button class="btn" id="copy">Copy for PCR</button>
+        <button class="btn ghost" id="reset">Reset</button>
+      </div>
+      <p class="note">Screening aid only. Follow your regional stroke protocol and medical control for destination decisions.</p>
+    </aside>
+  </div>
+</div>
+<script>
+{
+const ITEMS=[
+ {id:'face',t:'Facial palsy',p:'Ask the patient to show their teeth.',o:['Absent — symmetrical','Mild — slightly asymmetrical','Moderate to severe — completely asymmetrical']},
+ {id:'arm',t:'Arm motor function',p:'Arms extended: 90° sitting or 45° supine.',o:['Normal to mild — held up more than 10 s','Moderate — held up less than 10 s','Severe — cannot raise against gravity']},
+ {id:'leg',t:'Leg motor function',p:'Supine, leg raised to 30°.',o:['Normal to mild — held up more than 5 s','Moderate — held up less than 5 s','Severe — cannot raise against gravity']},
+ {id:'gaze',t:'Head and gaze deviation',p:'Watch eyes and head position.',o:['Absent — eyes move to both sides, head midline','Present — eyes and head deviate to one side']},
+ {id:'aph',side:'R',t:'Aphasia',p:'Give two verbal commands: “Close your eyes” and “Make a fist.”',o:['Performs both tasks','Performs one task','Performs neither task']},
+ {id:'agn',side:'L',t:'Agnosia',p:'Show the weak arm: “Whose arm is this?” then “Can you move your arm?”',o:['Recognises the arm and the weakness','Does not recognise one of them','Does not recognise either']}
+];
+const st={side:null};
+const list=document.getElementById('list');
+list.innerHTML=ITEMS.map(it=>`<div class="item${it.side?' hidden':''}" data-item="${it.id}" ${it.side?`data-for="${it.side}"`:''}>
+ <h2>${it.t}</h2><p>${it.p}</p><div class="opts">${it.o.map((x,i)=>`<button class="opt" data-k="${it.id}" data-v="${i}" aria-pressed="false"><b>${i}</b><span>${x}</span></button>`).join('')}</div></div>`).join('');
+const meter=document.getElementById('meter');
+meter.innerHTML=Array.from({length:9},(_,i)=>`<i data-i="${i+1}"></i>`).join('')+'<i style="visibility:hidden"></i>';
+meter.style.gridTemplateColumns='repeat(9,1fr) 0';
+
+function active(){return ITEMS.filter(it=>!it.side||it.side===st.side)}
+function render(){
+  document.querySelectorAll('#side .opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.side===st.side));
+  document.querySelectorAll('[data-for]').forEach(d=>d.classList.toggle('hidden',d.dataset.for!==st.side));
+  document.querySelectorAll('.opts .opt').forEach(b=>b.setAttribute('aria-pressed',String(st[b.dataset.k])===b.dataset.v));
+  const act=active(),done=st.side&&act.every(it=>st[it.id]!=null);
+  const total=act.reduce((s,it)=>s+(st[it.id]||0),0);
+  document.getElementById('n').textContent=total;
+  meter.querySelectorAll('i[data-i]').forEach(i=>{const k=+i.dataset.i;i.className=(k<=total?'on':'')+(k<=total&&total>=5?' hi':'')});
+  const v=document.getElementById('verdict');
+  if(!done){v.className='verdict na';v.textContent=st.side?'Score each item':'Pick the weak side, then score each item'}
+  else if(total>=5){v.className='verdict hi';v.textContent='RACE ≥ 5 — high likelihood of LVO. Consider a thrombectomy-capable / comprehensive stroke center per protocol.'}
+  else{v.className='verdict lo';v.textContent='RACE < 5 — lower likelihood of LVO. Transport per stroke protocol; a low score does not rule out stroke.'}
+  const lkw=document.getElementById('lkw').value;
+  const parts=act.map(it=>`${it.t} ${st[it.id]==null?'—':st[it.id]}`);
+  document.getElementById('out').textContent=done
+    ?`RACE score ${total}/9 (${st.side==='R'?'right':'left'}-sided weakness). ${parts.join(', ')}.${total>=5?' Positive LVO screen (≥5).':' Negative LVO screen (<5).'}${lkw?` LKW ${lkw}.`:''}`
+    :'PCR narrative appears here when all items are scored.';
+}
+document.getElementById('side').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;st.side=b.dataset.side;render()});
+list.addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;st[b.dataset.k]=+b.dataset.v;render()});
+document.getElementById('lkw').addEventListener('input',render);
+document.getElementById('reset').addEventListener('click',()=>{for(const k in st)delete st[k];st.side=null;document.getElementById('lkw').value='';render()});
+document.getElementById('copy').addEventListener('click',async e=>{
+  const b=e.currentTarget;try{await navigator.clipboard.writeText(document.getElementById('out').textContent);b.textContent='Copied'}catch(_){b.textContent='Select text above to copy'}
+  setTimeout(()=>b.textContent='Copy for PCR',1800)});
+render();
+}
+</script>
+</body>
+</html>
